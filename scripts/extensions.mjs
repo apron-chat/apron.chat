@@ -5,8 +5,10 @@
 // Like the spec, anything missing fails the build: an index with no list of
 // extensions, or an extension whose heading isn't its capability.
 //
-// An extension whose front matter has draft: true is left out: from the page,
-// its Markdown and the index, and links to it lead to its source on GitHub.
+// An extension whose front matter has draft: true is left out of the page,
+// its Markdown, llms-full.txt and llms.txt's ids, and EXTENSIONS.md's list of
+// extensions, which says "(draft)" after its link. Links to it lead to its
+// source on GitHub.
 
 import { Marked } from "marked";
 import { gfmHeadingId, getHeadingList } from "marked-gfm-heading-id";
@@ -158,9 +160,18 @@ export function renderExtensions({ index, files, titles, highlight, blob }) {
   const drafts = new Set(parsed.filter(ext => ext.meta.draft === "true").map(ext => ext.file));
   const extensions = parsed.filter(ext => !drafts.has(ext.file))
     .map(ext => extension(ext.file, ext.body, { highlight, titles, blob, drafts }));
-  // The index without its line on each draft.
-  const list = new Marked().lexer(index).find(token => token.type === "list" && /\]\(extensions\/ext_\w+\.md\)/.test(token.raw));
-  for (const item of list.items) if ([...drafts].some(file => item.raw.includes(`](extensions/${file})`))) index = index.replace(item.raw, "");
+  // The index without its line on each draft: the catalog's lines, which each
+  // start with a link to their extension. A line says "(draft)" after its link
+  // when the extension is a draft, and only then.
+  const leads = item => item.text.match(/^\[[^\]]*\]\(extensions\/(ext_\w+\.md)\)( \(draft\))?/);
+  const list = new Marked().lexer(index).find(token => token.type === "list" && token.items.some(leads));
+  for (const item of list?.items ?? []) {
+    const [, file, marked] = leads(item) ?? [];
+    if (!file) continue;
+    if (!marked !== !drafts.has(file))
+      throw new Error(`EXTENSIONS.md's line for ${capability(file)} ${marked ? "says" : "doesn't say"} "(draft)", but its front matter ${marked ? "doesn't have" : "has"} draft: true`);
+    if (marked) index = index.replace(item.raw, "");
+  }
 
   // EXTENSIONS.md: its title, an introduction and the rules for authors, then a
   // paragraph that leads into the list of extensions, which the cards replace.

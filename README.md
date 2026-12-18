@@ -33,8 +33,10 @@ apron.chat website: a static landing page for the [Apron Chat Protocol](https://
   `/extensions.md`, with a comment such as `<!-- #ext-bio -->` above each
   heading. The build fails if an extension's heading isn't its capability,
   such as `` # `ext:bio` ``. An extension with `draft: true` in its front
-  matter is left out of the page, its Markdown and llms-full.txt, and links
-  to it from other extensions lead to its source on GitHub.
+  matter is left out of the page, its Markdown, llms-full.txt and llms.txt,
+  and links to it lead to its source on GitHub. The build fails if its line
+  in EXTENSIONS.md doesn't say "(draft)" after the link, or if a line says it
+  for an extension that isn't a draft.
 - `/llms.txt` is the [llms.txt](https://llmstxt.org/) index for agents,
   hand-edited in `templates/llms.txt`. `npm run build` writes it to
   `public/llms.txt` with each part's section ids filled in for
