@@ -26,8 +26,12 @@ The full specification, with its history and the extensions, is also at https://
 
 ## Recipes
 
-- [RECIPES.md](https://raw.githubusercontent.com/shazow/apron/main/RECIPES.md): How to build common things on Apron without changing the protocol, such as bots, trusted federation, and passkeys in native apps, each in its own file in recipes/
-- [Bots](https://raw.githubusercontent.com/shazow/apron/main/recipes/bot.md): How a bot runs on Apron, as a daemon or a webhook bot: which messages it answers, request ids that make a resend post once, loop guards, and catching up (draft)
+- [recipes/](https://github.com/shazow/apron/tree/main/recipes): How to build common things on Apron without changing the protocol, each in its own file. Recipes are informative: they stay within PROTOCOL.md and the extensions, and where a recipe and PROTOCOL.md disagree, PROTOCOL.md wins
+- [Passkeys in native apps](https://raw.githubusercontent.com/shazow/apron/main/recipes/native_passkeys.md): How a native app, such as one for macOS, iOS, Android, or Linux, signs in with a server's passkeys
+- [Welcome lobby](https://raw.githubusercontent.com/shazow/apron/main/recipes/welcome_lobby.md): How a server keeps newcomers in a public lobby until someone welcomes them in
+- [Trusted federation](https://raw.githubusercontent.com/shazow/apron/main/recipes/trusted_federation.md): How two Apron servers share rooms
+- [Bots](https://raw.githubusercontent.com/shazow/apron/main/recipes/bot.md): How a bot runs on Apron, as a daemon or a webhook bot, with request ids that make a resend post once (draft)
+- [Slack bridge](https://raw.githubusercontent.com/shazow/apron/main/recipes/slack_bridge.md): How an Apron room and a Slack channel become one conversation, with each person as themselves on both sides (work in progress)
 
 ## Servers
 
