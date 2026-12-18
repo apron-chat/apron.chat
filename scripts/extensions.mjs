@@ -4,6 +4,9 @@
 //
 // Like the spec, anything missing fails the build: an index with no list of
 // extensions, or an extension whose heading isn't its capability.
+//
+// An extension whose front matter has draft: true is left out: from the page,
+// its Markdown and the index, and links to it lead to its source on GitHub.
 
 import { Marked } from "marked";
 import { gfmHeadingId, getHeadingList } from "marked-gfm-heading-id";
@@ -20,6 +23,22 @@ export function extensionFiles(index) {
   return files;
 }
 
+// An extension's front matter: "key: value" lines between --- rules, and the
+// Markdown after it. Most extensions have none. draft is true or false.
+function frontMatter(file, markdown) {
+  const match = markdown.match(/^---\n([\s\S]*?)\n---\n+/);
+  if (!match) return { meta: {}, body: markdown };
+  const meta = {};
+  for (const line of match[1].split("\n")) {
+    const [, key, value] = line.match(/^(\w+): (.+)$/) ?? [];
+    if (!key) throw new Error(`Front matter line "${line}" in extensions/${file} is not "key: value"`);
+    meta[key] = value;
+  }
+  if (meta.draft && !/^(true|false)$/.test(meta.draft))
+    throw new Error(`extensions/${file} has "draft: ${meta.draft}" in its front matter, not true or false`);
+  return { meta, body: markdown.slice(match[0].length) };
+}
+
 // "ext_auth_external.md" is ext:auth_external, at #ext-auth_external.
 const capability = file => `ext:${file.replace(/^ext_|\.md$/g, "")}`;
 const anchor = file => capability(file).replace(":", "-");
@@ -27,9 +46,9 @@ const anchor = file => capability(file).replace(":", "-");
 // Points each link in an extension's Markdown (or the index's, with no file)
 // where it leads from apron.chat: the spec to /protocol, another extension to
 // its section here, a heading in the same file to its prefixed id, and
-// anything else in the repository to GitHub. site is "/" for the page and
-// "https://apron.chat/" for the Markdown.
-function relink(markdown, { file, site, blob }) {
+// anything else in the repository to GitHub, a draft extension too. site is
+// "/" for the page and "https://apron.chat/" for the Markdown.
+function relink(markdown, { file, site, blob, drafts }) {
   return markdown.replace(/\]\(([^)\s]+)\)/g, (link, target) => {
     if (/^[a-z]+:/.test(target)) return link;
     if (target.startsWith("#")) return file ? `](#${anchor(file)}-${target.slice(1)})` : link;
@@ -37,7 +56,7 @@ function relink(markdown, { file, site, blob }) {
     const path = file ? new URL(relative, "https://x/extensions/").pathname.slice(1) : relative;
     if (path === "PROTOCOL.md") return `](${site}protocol${hash})`;
     const other = path.match(/^extensions\/(ext_\w+\.md)$/);
-    if (other) return `](#${anchor(other[1])})`;
+    if (other && !drafts.has(other[1])) return `](#${anchor(other[1])})`;
     // A folder, such as extensions/, under tree/ rather than blob/.
     return `](${path.endsWith("/") ? blob.replace(/\/blob\//, "/tree/") : blob}/${path}${hash})`;
   });
@@ -72,7 +91,7 @@ function polish(html) {
 
 // One extension: its section on the page, its entry in the contents, and its
 // Markdown with its headings a level down and their ids in a comment above.
-function extension(file, markdown, { highlight, titles, blob }) {
+function extension(file, markdown, { highlight, titles, blob, drafts }) {
   const id = anchor(file);
   const tokens = new Marked().lexer(markdown);
   const [title] = tokens;
@@ -80,7 +99,7 @@ function extension(file, markdown, { highlight, titles, blob }) {
     throw new Error(`extensions/${file} doesn't start with its capability as its heading: # \`${capability(file)}\``);
 
   // The page: the heading and the line under it are drawn by the page, then the rest.
-  const local = relink(markdown, { file, site: "/", blob });
+  const local = relink(markdown, { file, site: "/", blob, drafts });
   let html = new Marked(gfmHeadingId(), highlight).parse(local);
   const headings = getHeadingList();
   html = html.replace(/^<h1[^>]*>[\s\S]*?<\/h1>\s*/, "");
@@ -108,7 +127,7 @@ ${meta ? `<p class="ext-meta">${meta}</p>\n` : ""}${html}<p class="ext-source"><
 </section>\n`;
 
   // The Markdown, headed by the extension's id as the spec's is.
-  const site = relink(markdown, { file, site: "https://apron.chat/", blob });
+  const site = relink(markdown, { file, site: "https://apron.chat/", blob, drafts });
   new Marked(gfmHeadingId()).parse(site);
   const ids = getHeadingList().map(h => h.level === 1 ? id : `${id}-${h.id}`);
   const text = new Marked().lexer(site).map(token =>
@@ -135,11 +154,17 @@ function cards(list, extensions) {
 // index is EXTENSIONS.md, files maps each file it lists to its Markdown, and
 // titles maps each of the spec's heading ids to its text.
 export function renderExtensions({ index, files, titles, highlight, blob }) {
-  const extensions = extensionFiles(index).map(file => extension(file, files.get(file), { highlight, titles, blob }));
+  const parsed = extensionFiles(index).map(file => ({ file, ...frontMatter(file, files.get(file)) }));
+  const drafts = new Set(parsed.filter(ext => ext.meta.draft === "true").map(ext => ext.file));
+  const extensions = parsed.filter(ext => !drafts.has(ext.file))
+    .map(ext => extension(ext.file, ext.body, { highlight, titles, blob, drafts }));
+  // The index without its line on each draft.
+  const list = new Marked().lexer(index).find(token => token.type === "list" && /\]\(extensions\/ext_\w+\.md\)/.test(token.raw));
+  for (const item of list.items) if ([...drafts].some(file => item.raw.includes(`](extensions/${file})`))) index = index.replace(item.raw, "");
 
   // EXTENSIONS.md: its title, an introduction and the rules for authors, then a
   // paragraph that leads into the list of extensions, which the cards replace.
-  const local = relink(index, { site: "/", blob });
+  const local = relink(index, { site: "/", blob, drafts });
   const tokens = new Marked().lexer(local);
   const title = tokens.find(token => token.type === "heading" && token.depth === 1);
   const at = tokens.findIndex(token => token.type === "list" && /\]\(#ext-/.test(token.raw));
@@ -164,7 +189,7 @@ ${caption ? `<p class="ext-caption">${caption}</p>\n` : ""}${cards(tokens[at], e
 
   // The Markdown: the index, also without the rules for authors, then each
   // extension, with its links pointed at apron.chat or the sections below.
-  const site = new Marked().lexer(relink(index, { site: "https://apron.chat/", blob }))
+  const site = new Marked().lexer(relink(index, { site: "https://apron.chat/", blob, drafts }))
     .filter((token, i) => !(token.type === "list" && i < at)).map(token => token.raw).join("").replace(/\n{3,}/g, "\n\n");
   const markdown = [site.trimEnd(),
     ...extensions.map(ext => ext.text.trimEnd())].join("\n\n---\n\n") + "\n";
