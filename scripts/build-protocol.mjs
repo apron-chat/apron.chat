@@ -181,7 +181,7 @@ function sectioned(markdown) {
 
 // The line atop the spec's Markdown and each part that leads agents to
 // llms.txt, for the servers, clients, schema and fixtures the spec doesn't list.
-const more = "Servers, clients, the JSON Schema and wire fixtures to test against are listed at https://apron.chat/llms.txt.";
+const more = "Servers, clients, recipes, the JSON Schema and wire fixtures to test against are listed at https://apron.chat/llms.txt.";
 
 // Each tier as a Markdown file of its own, for agents that can't read the
 // whole spec at once: the front matter, a note naming every part and where to

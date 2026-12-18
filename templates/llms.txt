@@ -8,7 +8,7 @@ Frames are JSON over a bidirectional transport, with WebSocket as the reference 
 
 The protocol is incremental. The mandatory core is enough for a working chat: a `server` greeting, `auth`, identities, rooms as logs, and `message`. Everything else is an optional capability that a server advertises in its `server` frame, each with a fallback for clients and servers that lack it. Nothing is negotiated. Frames use the shape of JSON-RPC 2.0 requests, responses and notifications, without the `jsonrpc` key.
 
-To implement Apron, read PROTOCOL.md, start with the core and its conformance checklist, then add capabilities as needed. Validate frames against the JSON Schema and test against the wire fixtures.
+To implement Apron, read PROTOCOL.md, start with the core and its conformance checklist, then add capabilities as needed. Validate frames against the JSON Schema and test against the wire fixtures. To build a bot, also read the Bots recipe below.
 
 The full specification, with its history and the extensions, is also at https://apron.chat/llms-full.txt, in one file. Each part's Sections are the ids of its headings, such as #42-rooms in https://apron.chat/protocol#42-rooms, and each is in a comment above its heading in the Markdown, such as <!-- #42-rooms -->. Requesting https://apron.chat/protocol or https://apron.chat/extensions with `Accept: text/markdown` returns its Markdown.
 
@@ -23,6 +23,15 @@ The full specification, with its history and the extensions, is also at https://
 - [Extensions](https://apron.chat/extensions.md): Extensions in common use, beyond the specification: the index, then each extension. Sections: {{ids_extensions}}
 - [JSON Schema](https://raw.githubusercontent.com/shazow/apron/main/schema/apron.schema.json): An informative JSON Schema of every frame, for validation and editor completion
 - [Wire fixtures](https://raw.githubusercontent.com/shazow/apron/main/tests/fixtures/wire/README.md): Portable JSON scenarios that implementations can test against
+
+## Recipes
+
+- [recipes/](https://github.com/shazow/apron/tree/main/recipes): How to build common things on Apron without changing the protocol, each in its own file. Recipes are informative: they stay within PROTOCOL.md and the extensions, and where a recipe and PROTOCOL.md disagree, PROTOCOL.md wins
+- [Passkeys in native apps](https://raw.githubusercontent.com/shazow/apron/main/recipes/native_passkeys.md): How a native app, such as one for macOS, iOS, Android, or Linux, signs in with a server's passkeys
+- [Welcome lobby](https://raw.githubusercontent.com/shazow/apron/main/recipes/welcome_lobby.md): How a server keeps newcomers in a public lobby until someone welcomes them in
+- [Trusted federation](https://raw.githubusercontent.com/shazow/apron/main/recipes/trusted_federation.md): How two Apron servers share rooms
+- [Bots](https://raw.githubusercontent.com/shazow/apron/main/recipes/bot.md): How a bot runs on Apron, as a daemon or a webhook bot, with request ids that make a resend post once (draft)
+- [Slack bridge](https://raw.githubusercontent.com/shazow/apron/main/recipes/slack_bridge.md): How an Apron room and a Slack channel become one conversation, with each person as themselves on both sides (work in progress)
 
 ## Servers
 
