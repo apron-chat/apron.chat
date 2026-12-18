@@ -8,7 +8,7 @@ Frames are JSON over a bidirectional transport, with WebSocket as the reference 
 
 The protocol is incremental. The mandatory core is enough for a working chat: a `server` greeting, `auth`, identities, rooms as logs, and `message`. Everything else is an optional capability that a server advertises in its `server` frame, each with a fallback for clients and servers that lack it. Nothing is negotiated. Frames use the shape of JSON-RPC 2.0 requests, responses and notifications, without the `jsonrpc` key.
 
-To implement Apron, read PROTOCOL.md, start with the core and its conformance checklist, then add capabilities as needed. Validate frames against the JSON Schema and test against the wire fixtures. To build a bot, read the bot recipe as well.
+To implement Apron, read PROTOCOL.md, start with the core and its conformance checklist, then add capabilities as needed. Validate frames against the JSON Schema and test against the wire fixtures. To build a bot, also read the Bots recipe below.
 
 The full specification, with its history and the extensions, is also at https://apron.chat/llms-full.txt, in one file. Each part's Sections are the ids of its headings, such as #42-rooms in https://apron.chat/protocol#42-rooms, and each is in a comment above its heading in the Markdown, such as <!-- #42-rooms -->. Requesting https://apron.chat/protocol or https://apron.chat/extensions with `Accept: text/markdown` returns its Markdown.
 
